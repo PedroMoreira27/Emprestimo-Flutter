@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'formulario.dart';
 import '../../models/emprestimo.dart';
+import '../../services/database_helper.dart';
+import '../debug_screen.dart';
 
 class ListaEmprestimos extends StatefulWidget {
-  final List<Emprestimo> _emprestimos = [];
   @override
   State<StatefulWidget> createState() {
     return ListaEmprestimoState();
@@ -12,6 +13,28 @@ class ListaEmprestimos extends StatefulWidget {
 
 class ListaEmprestimoState extends State<ListaEmprestimos> {
   static const _tituloAppBar = 'Emprestimos';
+  List<Emprestimo> _emprestimos = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarEmprestimos();
+  }
+
+  Future<void> _carregarEmprestimos() async {
+    try {
+      List<Emprestimo> emprestimos = await DatabaseHelper().getEmprestimos();
+      setState(() {
+        _emprestimos = emprestimos;
+      });
+    } catch (e) {
+      print('Erro ao carregar empréstimos: $e');
+      // Opcional: mostrar snackbar
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Erro ao carregar empréstimos')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,12 +50,24 @@ class ListaEmprestimoState extends State<ListaEmprestimos> {
         ),
 
         backgroundColor: const Color.fromRGBO(255, 0, 0, 1),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.bug_report),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => DebugScreen()),
+              );
+            },
+            tooltip: 'Debug - Ver dados SQLite',
+          ),
+        ],
       ),
 
       body: ListView.builder(
-        itemCount: widget._emprestimos.length,
+        itemCount: _emprestimos.length,
         itemBuilder: (context, indice) {
-          final emprestimo = widget._emprestimos[indice];
+          final emprestimo = _emprestimos[indice];
           return ItemEmprestimo(emprestimo);
         },
       ),
@@ -57,9 +92,7 @@ class ListaEmprestimoState extends State<ListaEmprestimos> {
 
   void _atualiza(Emprestimo? emprestimoRecebida) {
     if (emprestimoRecebida != null) {
-      setState(() {
-        widget._emprestimos.add(emprestimoRecebida);
-      });
+      _carregarEmprestimos(); // Recarregar lista após adicionar
     }
   }
 }

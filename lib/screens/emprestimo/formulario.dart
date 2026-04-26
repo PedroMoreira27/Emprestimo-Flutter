@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../components/editor.dart';
 import '../../models/emprestimo.dart';
+import '../../services/database_helper.dart';
 
 class FormularioEmprestimo extends StatefulWidget {
   final TextEditingController _controladorCampoNumeroConta =
       TextEditingController();
-  final TextEditingController _controladorCampoValorEmprestimo = TextEditingController();
-  final TextEditingController _controladorCampoTaxaJuros = TextEditingController();
+  final TextEditingController _controladorCampoValorEmprestimo =
+      TextEditingController();
+  final TextEditingController _controladorCampoTaxaJuros =
+      TextEditingController();
 
   @override
   State<StatefulWidget> createState() {
@@ -15,7 +18,6 @@ class FormularioEmprestimo extends StatefulWidget {
 }
 
 class FormularioEmprestimoState extends State<FormularioEmprestimo> {
-  
   static const _tituloAppBar = 'Criando Emprestimo';
   static const _rotuloCampoValorEmprestimo = 'Valor Emprestimo';
   static const _dicaCampoValorEmprestimo = '0.00';
@@ -27,7 +29,6 @@ class FormularioEmprestimoState extends State<FormularioEmprestimo> {
   static const _dicaCampoNumeroConta = '0000';
   static const _textBotaoConfirmar = 'Confirmar';
 
-  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -69,9 +70,9 @@ class FormularioEmprestimoState extends State<FormularioEmprestimo> {
 
             ElevatedButton(
               child: Text(_textBotaoConfirmar),
-              onPressed: () {
+              onPressed: () async {
                 debugPrint("Clicou no Confirmar!");
-                _criaEmprestimo(
+                await _criaEmprestimo(
                   context,
                   widget._controladorCampoNumeroConta,
                   widget._controladorCampoValorEmprestimo,
@@ -86,20 +87,36 @@ class FormularioEmprestimoState extends State<FormularioEmprestimo> {
   }
 }
 
-void _criaEmprestimo(
+Future<void> _criaEmprestimo(
   BuildContext context,
   TextEditingController controladorCampoNumeroConta,
   TextEditingController controladorCampoValorEmprestimo,
-  TextEditingController controladorCampoTaxaJuros, 
-) {
-  final int? numeroConta = int.parse(controladorCampoNumeroConta.text);
-  final double? valorEmprestimo = double.parse(controladorCampoValorEmprestimo.text);
-  final double? taxaJuros = double.parse(controladorCampoTaxaJuros.text);
+  TextEditingController controladorCampoTaxaJuros,
+) async {
+  try {
+    final int numeroConta = int.parse(controladorCampoNumeroConta.text);
+    final double valorEmprestimo = double.parse(
+      controladorCampoValorEmprestimo.text,
+    );
+    final double taxaJuros = double.parse(controladorCampoTaxaJuros.text);
 
-  if (numeroConta != null && valorEmprestimo != null && taxaJuros != null) {
-    final emprestimoCriado = Emprestimo(valorEmprestimo, numeroConta, taxaJuros, valorEmprestimo * (1 + taxaJuros));
-    debugPrint("Criando Transferência...");
+    final emprestimoCriado = Emprestimo(
+      valorEmprestimo: valorEmprestimo,
+      numeroConta: numeroConta,
+      taxaJuros: taxaJuros,
+      valorTotal: valorEmprestimo * (1 + taxaJuros),
+    );
+    debugPrint("Criando Empréstimo...");
     debugPrint("$emprestimoCriado");
+
+    // Salvar no banco de dados
+    await DatabaseHelper().insertEmprestimo(emprestimoCriado);
+
     Navigator.pop(context, emprestimoCriado);
+  } catch (e) {
+    print('Erro ao criar empréstimo: $e');
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Erro ao criar empréstimo: $e')));
   }
 }
